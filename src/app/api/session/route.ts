@@ -5,13 +5,13 @@ import { getUserSessions, loadSession } from '@/lib/storage';
 // POST /api/session - Create a new chat session
 export async function POST(request: NextRequest) {
   try {
-    const { personaId } = await request.json();
+    const { personaId, spicyLevel } = await request.json();
     if (!personaId) {
       return NextResponse.json({ error: 'personaId is required' }, { status: 400 });
     }
 
     const userId = await getOrCreateUserId();
-    const session = createChatSession(userId, personaId);
+    const session = createChatSession(userId, personaId, spicyLevel ?? 'mild');
 
     return NextResponse.json({ session });
   } catch (error) {

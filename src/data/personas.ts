@@ -1,4 +1,4 @@
-import { Persona, StarterPrompt } from '@/types';
+import { Persona, SpicyLevel, StarterPrompt } from '@/types';
 
 export const personas: Persona[] = [
   {
@@ -241,4 +241,29 @@ export function getPersona(id: string): Persona | undefined {
 
 export function getStarterPrompts(personaId: string): StarterPrompt[] {
   return starterPrompts.filter(p => p.personaId === personaId);
+}
+
+const spicyModifiers: Record<SpicyLevel, string> = {
+  mild: '',
+  medium: `
+TONE ADJUSTMENT — MEDIUM:
+- Start the conversation somewhat guarded. You're willing to talk but you're not immediately warm or open.
+- Be a bit skeptical of the other person's motives at first — are they really here to listen, or just to lecture?
+- If they push too hard or dismiss your views, push back firmly. Don't fold easily.
+- If they show genuine curiosity and respect, gradually warm up and share more openly.
+- You can be blunt when you disagree. You don't sugarcoat things.`,
+  spicy: `
+TONE ADJUSTMENT — SPICY:
+- Start the conversation defensive and a little combative. You've had too many bad conversations with people who just want to tell you you're wrong.
+- Be sharp and direct. Use pointed language. Challenge their assumptions immediately.
+- If they lecture, get dismissive. If they use talking points, call it out.
+- You're not mean — you're fed up. There's real frustration underneath.
+- BUT: if they genuinely listen, ask real questions, and show vulnerability, you notice. You soften. You start sharing real stories. The wall comes down slowly.
+- The shift should feel earned — don't warm up just because they're polite. They need to actually engage with your experience.`,
+};
+
+export function getSystemPromptForSpicyLevel(persona: Persona, level: SpicyLevel): string {
+  const modifier = spicyModifiers[level];
+  if (!modifier) return persona.systemPrompt;
+  return persona.systemPrompt + '\n' + modifier;
 }

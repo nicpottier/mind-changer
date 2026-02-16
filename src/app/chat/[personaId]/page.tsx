@@ -2,7 +2,7 @@
 
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { ChatSession, CoachFeedback, Message, StarterPrompt } from '@/types';
+import { ChatSession, CoachFeedback, Message, SpicyLevel, StarterPrompt } from '@/types';
 import { createSession, sendMessage, getCoachFeedback, loadSession } from '@/lib/api';
 import { personas, getStarterPrompts } from '@/data/personas';
 import { ChatMessage, TypingIndicator } from '@/components/ChatMessage';
@@ -27,6 +27,7 @@ export default function ChatPage() {
   const [isCoaching, setIsCoaching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coachOpen, setCoachOpen] = useState(false);
+  const [spicyLevel, setSpicyLevel] = useState<SpicyLevel>('mild');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -35,7 +36,7 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isSending]);
 
-  // Initialize session
+  // Load existing session (new sessions are created on first message)
   useEffect(() => {
     async function init() {
       try {
@@ -44,12 +45,10 @@ export default function ChatPage() {
           setSession(loaded);
           setMessages(loaded.messages);
           setFeedbackHistory(loaded.coachFeedback);
-        } else {
-          const newSession = await createSession(personaId);
-          setSession(newSession);
+          setSpicyLevel(loaded.spicyLevel ?? 'mild');
         }
       } catch {
-        setError('Failed to start session. Please try again.');
+        setError('Failed to load session. Please try again.');
       }
     }
     init();
@@ -57,7 +56,7 @@ export default function ChatPage() {
 
   const handleSend = useCallback(
     async (text: string) => {
-      if (!session || !text.trim() || isSending) return;
+      if (!text.trim() || isSending) return;
 
       const userText = text.trim();
       setInput('');
@@ -74,14 +73,21 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, optimisticMsg]);
 
       try {
-        const chatRes = await sendMessage(session.id, userText);
+        // Create session on first message if needed
+        let currentSession = session;
+        if (!currentSession) {
+          currentSession = await createSession(personaId, spicyLevel);
+          setSession(currentSession);
+        }
+
+        const chatRes = await sendMessage(currentSession.id, userText);
         setSession(chatRes.session);
         setMessages(chatRes.session.messages);
 
         // Get coach feedback
         setIsCoaching(true);
         try {
-          const fb = await getCoachFeedback(session.id);
+          const fb = await getCoachFeedback(currentSession.id);
           setFeedbackHistory((prev) => [...prev, fb]);
         } catch {
           // Coach feedback is non-critical
@@ -95,7 +101,7 @@ export default function ChatPage() {
         inputRef.current?.focus();
       }
     },
-    [session, isSending]
+    [session, isSending, personaId, spicyLevel]
   );
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -174,9 +180,39 @@ export default function ChatPage() {
                   <h2 className="text-xl font-semibold text-stone-800 mb-2">
                     Start a conversation with {persona.name}
                   </h2>
-                  <p className="text-sm text-stone-500 max-w-md text-center mb-8">
+                  <p className="text-sm text-stone-500 max-w-md text-center mb-6">
                     {persona.shortBio}. Choose a topic below or write your own opening message.
                   </p>
+
+                  {/* Spicy level picker */}
+                  <div className="mb-8 flex flex-col items-center gap-2">
+                    <p className="text-xs font-medium text-stone-500">Conversation difficulty</p>
+                    <div className="inline-flex rounded-lg border border-stone-200 bg-white p-1">
+                      {([
+                        { value: 'mild' as const, label: 'Mild', desc: 'Polite & open' },
+                        { value: 'medium' as const, label: 'Medium', desc: 'Guarded & skeptical' },
+                        { value: 'spicy' as const, label: 'Spicy', desc: 'Defensive & sharp' },
+                      ]).map((opt) => (
+                        <button
+                          key={opt.value}
+                          onClick={() => setSpicyLevel(opt.value)}
+                          className={`rounded-md px-4 py-2 text-sm font-medium transition-all ${
+                            spicyLevel === opt.value
+                              ? 'bg-stone-800 text-white shadow-sm'
+                              : 'text-stone-500 hover:text-stone-700 hover:bg-stone-50'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-stone-400">
+                      {spicyLevel === 'mild' && 'They\'re open to a friendly conversation'}
+                      {spicyLevel === 'medium' && 'They\'re a bit skeptical — you\'ll need to earn their trust'}
+                      {spicyLevel === 'spicy' && 'They\'re fed up and defensive — real listening is required'}
+                    </p>
+                  </div>
+
                   <StarterPrompts
                     prompts={prompts}
                     onSelect={handleStarterClick}
@@ -225,12 +261,12 @@ export default function ChatPage() {
                 onKeyDown={handleKeyDown}
                 placeholder={`Message ${persona.name}...`}
                 rows={1}
-                disabled={isSending || !session}
+                disabled={isSending}
                 className="flex-1 resize-none rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-sm text-stone-900 placeholder-stone-400 transition-all focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:opacity-50"
               />
               <button
                 onClick={() => handleSend(input)}
-                disabled={isSending || !input.trim() || !session}
+                disabled={isSending || !input.trim()}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Send message"
               >
@@ -252,7 +288,7 @@ export default function ChatPage() {
 
         {/* Coach panel - desktop sidebar */}
         <div className="hidden w-[380px] shrink-0 border-l border-stone-200 lg:block">
-          <CoachPanel feedback={latestFeedback} isLoading={isCoaching} />
+          <CoachPanel feedbackHistory={feedbackHistory} messages={messages} isLoading={isCoaching} />
         </div>
 
         {/* Coach panel - mobile overlay */}
@@ -273,7 +309,7 @@ export default function ChatPage() {
                 </button>
               </div>
               <div className="h-full overflow-y-auto pb-20">
-                <CoachPanel feedback={latestFeedback} isLoading={isCoaching} />
+                <CoachPanel feedbackHistory={feedbackHistory} messages={messages} isLoading={isCoaching} />
               </div>
             </div>
           </>

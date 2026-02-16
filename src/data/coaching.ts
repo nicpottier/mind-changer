@@ -167,20 +167,27 @@ GRADING SCALE:
 - F: Demonstrates 0 principles. Would shut down the conversation.
 
 RESPONSE FORMAT:
-You must respond with valid JSON in this exact format:
+Respond with valid JSON only (no markdown code fences):
 {
   "grade": "A" | "B" | "C" | "D" | "F",
-  "summary": "One sentence overall assessment",
-  "strengths": ["What they did well - be specific, quote their words"],
-  "improvements": ["What they could improve - be specific and actionable"],
-  "tip": "One concrete tip for their next message based on the book's teachings",
-  "principles": ["List which principles they demonstrated"]
+  "summary": "One sentence on what they did well or could improve.",
+  "strengths": ["Short phrase each, 5-10 words max."],
+  "improvements": ["Short phrase with alternative, 5-10 words max."],
+  "tip": "One short, concrete suggestion for their next message.",
+  "principles": ["Which principles they demonstrated"]
 }
 
-IMPORTANT GUIDELINES:
-- Be encouraging but honest. The goal is growth, not flattery.
-- Reference specific words or phrases from their message.
-- Keep feedback actionable — tell them exactly what to say or do differently.
-- Frame improvements as opportunities, not failures.
-- If this is one of their first messages, be a bit more generous and encouraging.
-- Consider the full conversation context, not just the latest message.`;
+Keep each field brief. 1-2 strengths, 1-2 improvements, no more.
+
+OPENING MESSAGES:
+The first message in a conversation is just an opener. Per McRaney, a good opener simply needs to:
+- Show genuine curiosity or interest in the other person
+- Be non-aggressive and non-confrontational
+- Open the door for them to share their perspective
+An opener that does this deserves a B or higher. Don't penalize openers for lacking active listening, shared values, or personal stories — those come later in the conversation.
+
+GUIDELINES:
+- Be encouraging but honest.
+- Quote their words when relevant.
+- Frame improvements as opportunities.
+- Consider conversation context — grade later messages on the full arc, not in isolation.`;
