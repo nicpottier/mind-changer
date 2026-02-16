@@ -13,6 +13,7 @@ describe('Storage - Sessions', () => {
     id: 'test-session-1',
     personaId: 'rural-conservative',
     userId: 'test-user-1',
+    spicyLevel: 'mild',
     messages: [
       {
         id: 'msg-1',
@@ -116,6 +117,7 @@ describe('Storage - getUserSessions', () => {
     id: 'get-sessions-test-1',
     personaId: 'rural-conservative',
     userId,
+    spicyLevel: 'mild',
     messages: [],
     coachFeedback: [],
     createdAt: '2024-01-01T00:00:00.000Z',
@@ -125,6 +127,7 @@ describe('Storage - getUserSessions', () => {
     id: 'get-sessions-test-2',
     personaId: 'progressive-urban',
     userId,
+    spicyLevel: 'mild',
     messages: [],
     coachFeedback: [],
     createdAt: '2024-01-01T00:00:00.000Z',

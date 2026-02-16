@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       .join('\n\n');
 
     const response = await anthropic.messages.create({
-      model: 'claude-opus-4-6',
+      model: 'claude-sonnet-4-5-20250929',
       system: coachSystemPrompt,
       messages: [
         {
@@ -68,11 +68,15 @@ Remember to respond with valid JSON only.`,
         },
       ],
       temperature: 0.3,
-      max_tokens: 500,
+      max_tokens: 400,
     });
 
-    const responseText =
+    let responseText =
       response.content[0]?.type === 'text' ? response.content[0].text : '{}';
+
+    // Strip markdown code fences the model may wrap around JSON
+    responseText = responseText.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
+
     let feedbackData;
 
     try {
@@ -105,6 +109,11 @@ Remember to respond with valid JSON only.`,
     return NextResponse.json({ feedback });
   } catch (error) {
     console.error('Error in coaching:', error);
-    return NextResponse.json({ error: 'Failed to get coaching feedback' }, { status: 500 });
+    const message =
+      error instanceof Anthropic.APIError
+        ? error.message
+        : 'Failed to get coaching feedback';
+    const status = error instanceof Anthropic.APIError ? error.status : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

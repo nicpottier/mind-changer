@@ -39,10 +39,13 @@ export interface CoachFeedback {
   principles: string[];
 }
 
+export type SpicyLevel = 'mild' | 'medium' | 'spicy';
+
 export interface ChatSession {
   id: string;
   personaId: string;
   userId: string;
+  spicyLevel: SpicyLevel;
   messages: Message[];
   coachFeedback: CoachFeedback[];
   createdAt: string;

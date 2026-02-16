@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { getOrCreateUserId, addMessageToSession } from '@/lib/session';
 import { loadSession } from '@/lib/storage';
-import { getPersona } from '@/data/personas';
+import { getPersona, getSystemPromptForSpicyLevel } from '@/data/personas';
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -44,8 +44,8 @@ export async function POST(request: NextRequest) {
 
     // Get persona response
     const response = await anthropic.messages.create({
-      model: 'claude-opus-4-6',
-      system: persona.systemPrompt,
+      model: 'claude-sonnet-4-5-20250929',
+      system: getSystemPromptForSpicyLevel(persona, session.spicyLevel ?? 'mild'),
       messages,
       temperature: 0.85,
       max_tokens: 600,
@@ -65,6 +65,11 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error in chat:', error);
-    return NextResponse.json({ error: 'Failed to get response' }, { status: 500 });
+    const message =
+      error instanceof Anthropic.APIError
+        ? error.message
+        : 'Failed to get response';
+    const status = error instanceof Anthropic.APIError ? error.status : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

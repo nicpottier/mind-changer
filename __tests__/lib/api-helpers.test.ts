@@ -26,7 +26,7 @@ describe('API Helpers', () => {
       expect(mockFetch).toHaveBeenCalledWith('/api/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ personaId: 'test' }),
+        body: JSON.stringify({ personaId: 'test', spicyLevel: 'mild' }),
       });
       expect(result).toEqual(mockSession);
     });

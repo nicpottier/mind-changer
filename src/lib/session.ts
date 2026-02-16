@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { cookies } from 'next/headers';
-import { ChatSession, UserData } from '@/types';
+import { ChatSession, SpicyLevel, UserData } from '@/types';
 import { saveSession, loadSession, saveUser, loadUser } from './storage';
 
 const USER_COOKIE = 'mind-changer-user-id';
@@ -38,11 +38,12 @@ export async function getOrCreateUserId(): Promise<string> {
   return userId;
 }
 
-export function createChatSession(userId: string, personaId: string): ChatSession {
+export function createChatSession(userId: string, personaId: string, spicyLevel: SpicyLevel = 'mild'): ChatSession {
   const session: ChatSession = {
     id: uuidv4(),
     personaId,
     userId,
+    spicyLevel,
     messages: [],
     coachFeedback: [],
     createdAt: new Date().toISOString(),
